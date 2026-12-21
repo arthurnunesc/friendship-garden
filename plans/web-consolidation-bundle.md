@@ -55,10 +55,23 @@ app is ahead, and stable rules are cheaper to port than changing ones.
 
 - Add "custom" to the cadence choices: a positive number and a unit (days,
   weeks, or months), with sensible limits.
-- **Decision to confirm before coding:** keep the stored value as
-  `cadenceDays`, so the sync format and old backups do not change. A month is
-  then 30 days. The other option is a new unit field, which needs a sync
-  format version and a migration of every client. Recommended: `cadenceDays`.
+- **Owner decision, 2026-12-21: months are calendar months.** The next due
+  date counts from the last contact, or from when the friend was added. It
+  falls on the same day of the month. If that day does not exist, it falls on
+  the last day of the month: 3 December → 3 January; 31 January → 28 or 29
+  February → 31 March. Days and weeks stay fixed counts (a week is 7 days).
+- Store the unit with the friend, for example `cadence: { every, unit }`,
+  and keep `cadenceDays` as an approximate value for older data. This changes
+  the sync record, so:
+  - put one due-date function in `packages/garden-sync`, and use it for the
+    garden states, sorting, email reminders, and later native notifications;
+  - accept old records without the new field; update the API before clients;
+  - make sure no client drops the field when it merges or rewrites a record
+    (records are rebuilt canonically today). Check an old web tab after the
+    deploy. The native app is not released, so no installed client is at risk;
+  - backups export and import the new field, and old backups still import.
+- Use calendar dates in the user's time zone, so daylight-saving changes do
+  not move a due date.
 - Show the cadence in words that match what the user chose.
 
 ### 3. Sync
