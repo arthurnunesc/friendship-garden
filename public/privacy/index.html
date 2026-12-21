@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>privacy · friendship garden</title>
+    <style>
+      body {
+        margin: 0;
+        font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+        background: oklch(0.975 0.004 140);
+        color: oklch(0.22 0.01 140);
+        line-height: 1.6;
+        -webkit-font-smoothing: antialiased;
+      }
+      main { max-width: 38rem; margin: 0 auto; padding: 2.5rem 1.25rem 3rem; }
+      h1 { font-size: 1.625rem; color: oklch(0.35 0.08 145); margin: 0 0 0.25rem; }
+      h2 { font-size: 1.0625rem; color: oklch(0.35 0.08 145); margin: 2rem 0 0.5rem; }
+      p, li { font-size: 0.9375rem; }
+      ul { padding-left: 1.25rem; }
+      a { color: oklch(0.45 0.12 145); }
+      .updated { color: oklch(0.55 0.008 140); font-size: 0.8125rem; margin-top: 0; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <p><a href="/">← back to your garden</a></p>
+      <h1>Privacy notice</h1>
+      <p class="updated">Last updated: 21 December 2026</p>
+
+      <p>Friendship Garden is a small app made by Arthur Nunes. This notice tells you which data
+        the app keeps, where it keeps it, and how you can get a copy or have it deleted.</p>
+
+      <h2>Without an account</h2>
+      <p>Your garden stays on your device, in your browser's local storage. It is not sent to our
+        server. If you clear your browser data, your garden is deleted. Use “export” to keep a
+        backup file.</p>
+
+      <h2>When you sign in</h2>
+      <p>Signing in does not upload your garden. To sign in, we keep:</p>
+      <ul>
+        <li>your email address, your name and your profile picture (from Google, if you use it);</li>
+        <li>sign-in records from Google: an account ID and the access tokens that Google sends;</li>
+        <li>sign-in sessions, with the IP address and browser type that started each session;</li>
+        <li>short-lived sign-in links, and request counts by IP address to stop abuse.</li>
+      </ul>
+
+      <h2>When you choose to sync</h2>
+      <p>Sync starts only when you choose it. Then we keep your account garden on our server:
+        friend names, birthdays, contact cadence, the dates and types of conversations and your
+        notes, and deletion records so that deletions reach your other devices.</p>
+
+      <h2>Email reminders</h2>
+      <p>If you turn on email reminders, we keep your email address, your time zone and the days
+        a reminder was prepared. Email reminder delivery is not active yet. If a reminder email
+        bounces, we keep a one-way hash of the address so that we do not send to it again.</p>
+
+      <h2>Services we use</h2>
+      <ul>
+        <li>Netlify hosts the app and runs our server code.</li>
+        <li>Neon stores the account database, in the United Kingdom.</li>
+        <li>Resend sends sign-in emails.</li>
+        <li>Google handles sign-in if you choose “continue with Google”.</li>
+        <li>Google Fonts supplies the app's font. Your browser connects to it when you open the app.</li>
+      </ul>
+      <p>We do not use analytics or advertising, and we do not sell your data.</p>
+
+      <h2>How long we keep data</h2>
+      <p>We keep account data until you ask us to delete it. Sign-in sessions and sign-in links
+        expire. When we delete an account, its garden, reminder settings and sessions are deleted
+        with it.</p>
+
+      <h2>Your choices</h2>
+      <p>You can ask for a copy of your account data, a correction, or deletion of your account.
+        Send an email from the address you signed in with to
+        <a href="mailto:arthurnunesc@proton.me">arthurnunesc@proton.me</a>. We reply within 30 days.
+        You can also export your garden yourself at any time with “export”.</p>
+
+      <h2>Contact</h2>
+      <p>For questions about this notice or the app, write to
+        <a href="mailto:arthurnunesc@proton.me">arthurnunesc@proton.me</a>.</p>
+    </main>
+  </body>
+</html>
