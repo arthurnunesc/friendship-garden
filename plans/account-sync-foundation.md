@@ -276,7 +276,8 @@ storage, client authentication, or sync implementation.
   the integrated flow is ready. This does not authorize agent use of either
   physical phone now. No paid device-testing runs are requested.
 
-Final user-run verification checklist (all **pending**; use configured native
+Final user-run verification checklist (pending, except the web part of the
+first item; use configured native
 builds for the consolidated pass, not earlier local-only binaries):
 
 - [ ] Google consent/callback and email-link delivery to a personal inbox.

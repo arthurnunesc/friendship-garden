@@ -28,7 +28,11 @@ app is ahead, and stable rules are cheaper to port than changing ones.
   account on each device. After that choice, sync runs without "sync now".
 - Reminders stay opt-in for each channel. Turning on one channel never turns
   on another. Native local notifications stay the main phone channel.
-- Messages contain no friend names, notes, or birthdays, as today.
+- Server messages (email and Web Push) contain no friend names, notes, or
+  birthdays, as today. Native local notifications stay on the device and may
+  show a friend's name.
+- Before Phase 4 or Phase 5 goes live, update the privacy notice at
+  `/privacy/` and get owner approval for the new text.
 - Each phase ends with tests on web, API, and mobile, and a review. Hosted
   steps use disposable databases. Production steps need owner approval.
 
@@ -55,20 +59,36 @@ app is ahead, and stable rules are cheaper to port than changing ones.
 
 - Add "custom" to the cadence choices: a positive number and a unit (days,
   weeks, or months), with sensible limits.
-- **Owner decision, 2026-12-21: months are calendar months.** The next due
-  date counts from the last contact, or from when the friend was added. It
+- **Owner decision, 2026-12-21: months are calendar months.** A due date
   falls on the same day of the month. If that day does not exist, it falls on
-  the last day of the month: 3 December → 3 January; 31 January → 28 or 29
-  February → 31 March. Days and weeks stay fixed counts (a week is 7 days).
+  the last day of the month. Examples: 3 December + 1 month = 3 January;
+  31 January + 1 month = 28 or 29 February; 31 January + 2 months = 31 March.
+  Days and weeks stay fixed counts (a week is 7 days).
+- **Owner decision, 2026-12-21: a monthly friend keeps a fixed day of the
+  month.** The day is set when the monthly cadence starts. The next due date
+  is the first such day that is at least one month after the last contact.
+  Example with the 31st: contact on 28 February → due 31 March; contact on
+  5 March → due 30 April.
+- **Owner decision, 2026-12-21: ask when you last talked.** The add-friend
+  form gets an optional "last talked" date, today by default. It is saved as
+  a first conversation on that date, so sync and the plant state follow the
+  existing rules. A new friend is then due one cadence after that date.
+- Define the plant states for every unit in one shared function. Today
+  "getting thirsty" starts at the due date and "needs water" at 1.5 times the
+  cadence. For months, use the due date plus half of that period, in days.
 - Store the unit with the friend, for example `cadence: { every, unit }`,
   and keep `cadenceDays` as an approximate value for older data. This changes
   the sync record, so:
   - put one due-date function in `packages/garden-sync`, and use it for the
     garden states, sorting, email reminders, and later native notifications;
-  - accept old records without the new field; update the API before clients;
-  - make sure no client drops the field when it merges or rewrites a record
-    (records are rebuilt canonically today). Check an old web tab after the
-    deploy. The native app is not released, so no installed client is at risk;
+  - accept old records without the new field;
+  - Netlify deploys the web app and the API together, and old parsers rebuild
+    records without unknown fields. An open tab from before the deploy could
+    strip the field, cause a version conflict, and on "retry" overwrite it.
+    So release in two deploys: first, every parser keeps the field and custom
+    cadence stays hidden; second, turn on the custom cadence screens. Also add
+    a format version check, so an old tab asks the user to reload instead of
+    syncing. The native app is not released, so no installed app is at risk;
   - backups export and import the new field, and old backups still import.
 - Use calendar dates in the user's time zone, so daylight-saving changes do
   not move a due date.
@@ -76,22 +96,40 @@ app is ahead, and stable rules are cheaper to port than changing ones.
 
 ### 3. Sync
 
-- Automatic sync: after the one-time choice, sync after each change (with a
-  short delay), on focus, and on reconnect. Keep the offline queue.
-- Synced settings: email and push preferences already live on the account.
-  Custom cadence syncs with the friend record. Keep device-only settings
-  (tour state, local notification time) on the device, and say so in the UI.
-- Status: show "up to date", "waiting to sync", or "offline", with the last
-  sync time. Use plain words for conflicts and the retry action.
+Today the web app already syncs after each change, on focus, and on
+reconnect. This phase changes what is still missing:
+
+- Group fast edits into one sync with a short delay.
+- Keep the user's sync choice after sign-out and sign-in on the same device,
+  unless they turn sync off. Today sign-out turns sync off for that device.
+- Make "sync now" a small secondary action.
+- Synced settings: email reminder preferences already live on the account.
+  Custom cadence syncs with the friend record. Web Push subscriptions are per
+  device (Phase 5). Device-only settings on the web: the tour state. On
+  native: the local notification time. Say which settings sync in the UI.
+- Status: show "up to date", "waiting to sync", or "offline" (today offline
+  shows "saved on this device"), with the last sync time. Use plain words for
+  conflicts and the retry action.
 
 ### 4. Email reminders to real addresses
 
-The job and duplicate protection are already live, but they send nothing:
-the sender accepts only provider test addresses in preview contexts.
+The scheduled job and duplicate protection are deployed, but they send
+nothing. Today the job, the sender, and the bounce webhook handle only one
+provider test address, in preview contexts. Real delivery needs:
 
-- Add a production sender behind an explicit switch, off by default.
-- Add a one-click unsubscribe link and the `List-Unsubscribe` headers. Keep
-  the suppression list. Configure the signed provider webhook in production.
+- A job that processes all opted-in accounts in small batches within the
+  scheduled-function time limit. One failed account must not stop the others.
+- A send window in each user's local time (for example 09:00–10:00), not
+  midnight. Phase 5 uses the same window.
+- A production sender address and key, behind an explicit switch that is off
+  by default.
+- A bounce and complaint webhook for all recipients, not only the test
+  address, with its own message tag. Configure it in production.
+- One-click unsubscribe: `List-Unsubscribe` and `List-Unsubscribe-Post`
+  headers, a signed token, a `POST` endpoint that unsubscribes, and a `GET`
+  page that only asks to confirm, so link scanners cannot unsubscribe users.
+- New settings text: replace "email delivery is not active yet" on web and
+  native.
 - Email reminders use the synced account garden. Tell users that reminders
   need sync, and show this in the settings.
 - Test on a disposable database with the provider test inbox first. Then the
@@ -99,8 +137,13 @@ the sender accepts only provider test addresses in preview contexts.
 
 ### 5. Web Push
 
-- Add a service worker, a per-device push subscription, and a sender with
-  VAPID keys. Store subscriptions on the account, one row for each device.
+- Add a web app manifest (`display: "standalone"`, icons) and a service
+  worker. iPhone needs both for push after "Add to Home Screen".
+- Add a per-device push subscription and a sender with VAPID keys. Store
+  subscriptions on the account, one row for each device.
+- Push is separate from email: it needs its own time zone and daily delivery
+  record, because a push-only user has no email preference row.
+- Tell users that push reminders use the synced account garden.
 - Remove a subscription when the browser reports it expired, at sign-out, and
   when the user turns push off. Send at most one notice a day, like email.
 - On iPhone, push works only after "Add to Home Screen". Explain this in the
@@ -112,12 +155,16 @@ the sender accepts only provider test addresses in preview contexts.
   sets up an empty database. Phases 4 and 5 need new tables (for example, push
   subscriptions). Before then, add a guarded production migration command:
   pinned target, ordered ledger, checksums, one transaction, owner-run only.
-  Rehearse it on a disposable database.
+  In the same transaction, grant the app role read and write access to each
+  new table only, and verify it still cannot read the migration ledger.
+  Update the table list in the release bootstrap and its PostgreSQL test with
+  each new table. Rehearse on a disposable database.
 - The native app still points at the preview server. Change this in the
   native release, not in this bundle.
 
 ## After this bundle
 
-Port the bundle to the native app, point it at production, and make signed
-test builds for the owner's phones. The owner's phone checks then close the
-remaining acceptance list in `plans/account-sync-foundation.md`.
+Port the bundle to the native app and make signed test builds. Run the
+owner's phone acceptance pass on the preview first, as
+`plans/account-sync-foundation.md` requires. Then point the app at production
+for release, and repeat a short sign-in and sync check there.
