@@ -65,18 +65,26 @@ app is ahead, and stable rules are cheaper to port than changing ones.
   31 January + 1 month = 28 or 29 February; 31 January + 2 months = 31 March.
   Days and weeks stay fixed counts (a week is 7 days).
 - **Owner decision, 2026-12-21: a monthly friend keeps a fixed day of the
-  month.** The day is set when the monthly cadence starts. The next due date
-  is the first such day that is at least one month after the last contact.
-  Example with the 31st: contact on 28 February → due 31 March; contact on
-  5 March → due 30 April.
+  month.** The next due date is the first such day that is at least one
+  cadence (N months) after the last contact. Every month on the 31st:
+  contact on 28 February → due 31 March; contact on 5 March → due 30 April.
+  Every 2 months on the 31st: contact on 5 March → due 31 May.
+- The fixed day is stored with the friend. It comes from the "last talked"
+  date of a new friend, or from the last contact (today, if none) when an
+  existing friend changes to a monthly cadence.
+- Existing friends keep their day counts. The old presets "every month" and
+  "every 2 months" were 30 and 60 days; they change to calendar months only
+  when the user picks a cadence again.
 - **Owner decision, 2026-12-21: ask when you last talked.** The add-friend
-  form gets an optional "last talked" date, today by default. It is saved as
-  a first conversation on that date, so sync and the plant state follow the
-  existing rules. A new friend is then due one cadence after that date.
+  form gets a "last talked" date, today by default, that the user can move to
+  an earlier day. It always has a value. It is saved as a first conversation
+  on that date, so sync and the plant state follow the existing rules. A new
+  friend is then due one cadence after that date.
 - Define the plant states for every unit in one shared function. Today
   "getting thirsty" starts at the due date and "needs water" at 1.5 times the
   cadence. For months, use the due date plus half of that period, in days.
-- Store the unit with the friend, for example `cadence: { every, unit }`,
+- Store the cadence with the friend, for example
+  `cadence: { every, unit, dayOfMonth? }` (`dayOfMonth` 1–31, months only),
   and keep `cadenceDays` as an approximate value for older data. This changes
   the sync record, so:
   - put one due-date function in `packages/garden-sync`, and use it for the
@@ -85,10 +93,16 @@ app is ahead, and stable rules are cheaper to port than changing ones.
   - Netlify deploys the web app and the API together, and old parsers rebuild
     records without unknown fields. An open tab from before the deploy could
     strip the field, cause a version conflict, and on "retry" overwrite it.
-    So release in two deploys: first, every parser keeps the field and custom
-    cadence stays hidden; second, turn on the custom cadence screens. Also add
-    a format version check, so an old tab asks the user to reload instead of
-    syncing. The native app is not released, so no installed app is at risk;
+    Keep the snapshot at version 1, so the database constraint and the API
+    body check do not change. Release in two deploys:
+    1. Every parser keeps the field. Clients send a format header with each
+       sync request and ask the user to reload when the API answers with a
+       dedicated "update required" error. Custom cadence stays hidden.
+    2. Turn on the custom cadence screens, and make `/api/garden` reject
+       requests without the format header. A tab from before deploy 1 then
+       fails like an offline sync and keeps its edits on the device, instead
+       of stripping the field. Reloading fixes it.
+    The native app is not released, so no installed app is at risk;
   - backups export and import the new field, and old backups still import.
 - Use calendar dates in the user's time zone, so daylight-saving changes do
   not move a due date.
@@ -100,8 +114,12 @@ Today the web app already syncs after each change, on focus, and on
 reconnect. This phase changes what is still missing:
 
 - Group fast edits into one sync with a short delay.
+- Add a "turn sync off on this device" control. It returns to the local
+  garden and clears the saved sync choice for that account on this device.
 - Keep the user's sync choice after sign-out and sign-in on the same device,
-  unless they turn sync off. Today sign-out turns sync off for that device.
+  unless they turn sync off. Today sign-out is the only way to turn sync off.
+  Signing in again only reopens the saved account garden. It never imports
+  the local garden.
 - Make "sync now" a small secondary action.
 - Synced settings: email reminder preferences already live on the account.
   Custom cadence syncs with the friend record. Web Push subscriptions are per
@@ -144,8 +162,10 @@ provider test address, in preview contexts. Real delivery needs:
 - Push is separate from email: it needs its own time zone and daily delivery
   record, because a push-only user has no email preference row.
 - Tell users that push reminders use the synced account garden.
-- Remove a subscription when the browser reports it expired, at sign-out, and
-  when the user turns push off. Send at most one notice a day, like email.
+- Remove a subscription when the push service answers 404 or 410 (the
+  browser does not tell the server when permission is removed or the Home
+  Screen app is deleted), when the user turns push off, and at sign-out
+  before the session ends. Send at most one notice a day, like email.
 - On iPhone, push works only after "Add to Home Screen". Explain this in the
   settings instead of failing silently.
 

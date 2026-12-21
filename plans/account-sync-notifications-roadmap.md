@@ -16,7 +16,7 @@ This document is an implementation handoff for future planning. It records decis
 4. **Backend notification channels**: extend reminders beyond native local notifications through a pluggable backend notification layer, with email as the first implemented channel.
 5. **Sync refinement**: improve conflict handling, first-sign-in import flows, and cross-device UX after the foundation exists.
 6. **Web consolidation bundle**: a clearer homepage and first-run tour, custom cadence, automatic sync, real email reminders, and optional Web Push. See `plans/web-consolidation-bundle.md`.
-7. **Native release**: port the bundle, point the app at production, and test signed builds on the owner's phones.
+7. **Native release**: port the bundle, run the owner's signed-build acceptance pass on the preview, then point the app at production and check sign-in and sync there.
 
 **Status — 2026-12-21:** stages 1, 3, 4 and 5 are live on the web, with email
 reminder delivery off. Stage 2 is complete within the simulator and emulator
