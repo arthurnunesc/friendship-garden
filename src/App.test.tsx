@@ -12,6 +12,11 @@ describe('App', () => {
     expect(screen.getByText('Friendship Garden')).toBeInTheDocument()
   })
 
+  it('links to the privacy notice', () => {
+    render(<App storage={createFakeStorage()} />)
+    expect(screen.getByRole('link', { name: 'privacy' })).toHaveAttribute('href', '/privacy/')
+  })
+
   describe('empty garden', () => {
     it('explains the garden starts empty and private', () => {
       render(<App storage={createFakeStorage()} />)

@@ -46,9 +46,10 @@ production setup and release.** The feature preview is not production.
 - [ ] Leave all `EMAIL_REMINDER_*` delivery values unset. The reminder UI can
   store preferences, but it must not promise active delivery. The current
   sender allows only test delivery in preview contexts.
-- [ ] Confirm the privacy notice describes what opt-in sync stores and how
-  users can request export or deletion. Approve a support contact and a
-  retention policy before accepting other users' data.
+- [x] Privacy notice at `/privacy/` (2026-12-21) describes what sign-in and
+  opt-in sync store, the services used, retention until a deletion request,
+  and how to request export, correction, or deletion. The app footer and the
+  sync choice link to it. The owner approved the support contact on the page.
 
 ## Owner database bootstrap
 

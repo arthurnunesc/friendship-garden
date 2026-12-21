@@ -35,7 +35,7 @@ export default function AccountSection({ account, state }: { account: GardenAcco
           </> : <>
             <p>{viewingAccount ? 'sync is paused for this saved account garden.' : 'signing in has not uploaded your local garden.'}</p>
             {viewingAccount && state.pending && <p role="status">changes waiting to sync. they are saved on this device.</p>}
-            <p>choose whether to sync. syncing stores friendship details on our server. either sync option keeps your original local garden on this device.</p>
+            <p>choose whether to sync. syncing stores friendship details on our server. either sync option keeps your original local garden on this device. <a href="/privacy/" target="_blank" rel="noopener">read the privacy notice</a>.</p>
             <div className="account-actions">
               <button type="button" className="tool-button" disabled={busy} onClick={() => void account.enable('import')}>merge local garden &amp; sync</button>
               <button type="button" className="tool-button" disabled={busy} onClick={() => void account.enable('account')}>use account garden only</button>

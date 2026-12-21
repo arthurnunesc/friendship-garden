@@ -256,6 +256,8 @@ function App({ storage = localStorageStore, account: injectedAccount }: AppProps
         >
           made by arthur nunes
         </a>
+        {' · '}
+        <a href="/privacy/" className="footer-link">privacy</a>
       </footer>
     </main>
   )
