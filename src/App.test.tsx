@@ -12,6 +12,17 @@ describe('App', () => {
     expect(screen.getByText('Friendship Garden')).toBeInTheDocument()
   })
 
+  it('shows a failed sign-in once and removes its values from the address bar', () => {
+    window.history.replaceState(null, '', '/?sign-in-error=1&error=INVALID_TOKEN&keep=1#top')
+    try {
+      render(<App storage={createFakeStorage()} />)
+      expect(screen.getByText(/sign-in did not finish/i)).toBeInTheDocument()
+      expect(window.location.pathname + window.location.search + window.location.hash).toBe('/?keep=1#top')
+    } finally {
+      window.history.replaceState(null, '', '/')
+    }
+  })
+
   it('links to the privacy notice', () => {
     render(<App storage={createFakeStorage()} />)
     expect(screen.getByRole('link', { name: 'privacy' })).toHaveAttribute('href', '/privacy/')
