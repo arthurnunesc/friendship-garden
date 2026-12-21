@@ -35,6 +35,12 @@ function wateringIcon(state: WateringState): string {
   }
 }
 
+const WATERING_LABEL: Record<WateringState, string> = {
+  watered: 'recently watered',
+  nearing: 'getting thirsty',
+  dry: 'needs water',
+}
+
 function FriendCard({
   friend,
   onWater,
@@ -138,11 +144,11 @@ function FriendCard({
   return (
     <div className="friend-card-wrapper">
       <div className={`friend-card friend-card--${wateringState}`}>
-        <span className="friend-plant">{wateringIcon(wateringState)}</span>
+        <span className="friend-plant" role="img" aria-label={WATERING_LABEL[wateringState]} title={WATERING_LABEL[wateringState]}>{wateringIcon(wateringState)}</span>
         <div className="friend-info">
           <span className="friend-name">
             {friend.name}
-            {hasBirthday && <span className="friend-birthday">🎂</span>}
+            {hasBirthday && <span className="friend-birthday" role="img" aria-label="birthday soon" title="birthday soon">🎂</span>}
           </span>
           <span className={`friend-watering${wateringState === 'dry' ? ' friend-watering--dry' : ''}`}>
             {lastChatLabel}

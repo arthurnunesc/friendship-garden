@@ -48,6 +48,22 @@ async function openAccount(user = userEvent.setup()) {
 }
 
 describe('account section in App', () => {
+  it('keeps the example garden out of account controls and sync consent', async () => {
+    const user = userEvent.setup()
+    const f = setup({ guest: [] })
+    await waitFor(() => expect(f.client.session).toHaveBeenCalled())
+    await user.click(screen.getByRole('button', { name: 'explore an example garden' }))
+    expect(screen.queryByText(/account & sync/i)).toBeNull()
+    await user.click(screen.getByRole('button', { name: 'Water Maya' }))
+    await user.click(screen.getByRole('button', { name: 'Water Maya' }))
+    await user.click(screen.getByRole('button', { name: 'leave the example' }))
+    await openAccount(user)
+    await user.click(await screen.findByRole('button', { name: /merge local garden & sync/i }))
+    await waitFor(() => expect(f.client.merge).toHaveBeenCalled())
+    for (const [, incoming] of f.client.merge.mock.calls) expect(incoming.friends).toEqual([])
+    expect(f.guestStorage.loadFriends()).toEqual([])
+  })
+
   it('warns about synced deletions and clears an import preview when the garden changes', async () => {
     const f = setup()
     const user = await openAccount()

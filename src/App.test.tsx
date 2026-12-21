@@ -38,6 +38,128 @@ describe('App', () => {
     }
   })
 
+  describe('first run', () => {
+    const memory = (seen = false) => {
+      const state = { seen, marks: 0 }
+      return { state, tour: { seen: () => state.seen, markSeen: () => { state.seen = true; state.marks += 1 } } }
+    }
+
+    it('explains plants, watering, and cadence on the empty garden', () => {
+      render(<App storage={createFakeStorage()} />)
+      const how = screen.getByRole('list', { name: 'how it works' })
+      expect(within(how).getByText(/each friend is a plant/i)).toBeInTheDocument()
+      expect(within(how).getByText(/water it after you talk/i)).toBeInTheDocument()
+      expect(within(how).getByText(/you choose how often/i)).toBeInTheDocument()
+    })
+
+    it('shows the tour once on a first visit and remembers when it is done', async () => {
+      const user = userEvent.setup()
+      const { state, tour } = memory()
+      const first = render(<App storage={createFakeStorage()} tour={tour} />)
+      expect(screen.getByRole('heading', { name: 'each friend is a plant' })).toBeInTheDocument()
+      for (const title of ['water after you talk', 'see who needs you', 'you choose the rhythm']) {
+        await user.click(screen.getByRole('button', { name: 'next' }))
+        expect(screen.getByRole('heading', { name: title })).toHaveFocus()
+      }
+      await user.click(screen.getByRole('button', { name: 'done' }))
+      expect(screen.queryByRole('heading', { name: /each friend is a plant|you choose the rhythm/ })).toBeNull()
+      expect(state.marks).toBe(1)
+      first.unmount()
+      render(<App storage={createFakeStorage()} tour={tour} />)
+      expect(screen.queryByText(/how it works · 1 of 4/)).toBeNull()
+    })
+
+    it('can be skipped, closed with Escape, and replayed from the footer', async () => {
+      const user = userEvent.setup()
+      const { state, tour } = memory()
+      render(<App storage={createFakeStorage()} tour={tour} />)
+      await user.click(screen.getByRole('button', { name: 'skip' }))
+      expect(state.seen).toBe(true)
+      await user.click(screen.getByRole('button', { name: 'how it works' }))
+      expect(screen.getByRole('heading', { name: 'each friend is a plant' })).toHaveFocus()
+      await user.keyboard('{Escape}')
+      expect(screen.queryByText(/how it works · 1 of 4/)).toBeNull()
+    })
+
+    it('keeps focus in the tour, closes it with Escape from anywhere, and replays from step 1', async () => {
+      const user = userEvent.setup()
+      const { tour } = memory()
+      render(<App storage={createFakeStorage()} tour={tour} />)
+      await user.click(screen.getByRole('button', { name: 'next' }))
+      await user.click(screen.getByRole('button', { name: 'back' }))
+      expect(screen.getByRole('heading', { name: 'each friend is a plant' })).toHaveFocus()
+      await user.click(screen.getByRole('button', { name: 'next' }))
+      const replay = screen.getByRole('button', { name: 'how it works' })
+      await user.click(replay)
+      expect(screen.getByRole('heading', { name: 'each friend is a plant' })).toHaveFocus()
+      await user.click(screen.getByRole('button', { name: 'skip' }))
+      expect(replay).toHaveFocus()
+
+      await user.click(replay)
+      ;(document.activeElement as HTMLElement).blur()
+      await user.keyboard('{Escape}')
+      expect(screen.queryByText(/how it works · 1 of 4/)).toBeNull()
+    })
+
+    it('closes the first-run tour when the first real friend is added', async () => {
+      const user = userEvent.setup()
+      const { tour } = memory()
+      render(<App storage={createFakeStorage()} tour={tour} />)
+      await user.click(screen.getByRole('button', { name: /add your first friend/i }))
+      await user.type(screen.getByLabelText(/what's their name/i), 'Ada')
+      await user.click(screen.getByRole('button', { name: /add to garden/i }))
+      expect(await screen.findByText('Ada')).toBeInTheDocument()
+      expect(screen.queryByText(/how it works · 1 of 4/)).toBeNull()
+    })
+
+    it('does not start the tour for a garden that already has friends', () => {
+      const { tour } = memory()
+      render(<App storage={createFakeStorage([createFriend({ name: 'Ada' })])} tour={tour} />)
+      expect(screen.queryByText(/how it works · 1 of 4/)).toBeNull()
+    })
+  })
+
+  describe('example garden', () => {
+    it('clears a pending backup review when the example opens', async () => {
+      const user = userEvent.setup()
+      render(<App storage={createFakeStorage()} />)
+      await user.upload(screen.getByTestId('import-input'), new File([JSON.stringify({ version: 1, friends: [] })],
+        'empty.json', { type: 'application/json' }))
+      expect(await screen.findByRole('region', { name: 'Review garden backup' })).toBeInTheDocument()
+      await user.click(screen.getByRole('button', { name: 'explore an example garden' }))
+      expect(screen.queryByRole('region', { name: 'Review garden backup' })).toBeNull()
+      await user.click(screen.getByRole('button', { name: 'leave the example' }))
+      expect(screen.queryByRole('region', { name: 'Review garden backup' })).toBeNull()
+    })
+
+    it('shows made-up friends without touching the real garden, backups, or account', async () => {
+      const user = userEvent.setup()
+      const storage = createFakeStorage()
+      const saved: Friend[][] = []
+      const real: GardenStorage = { ...storage, saveFriends: (friends) => { saved.push(friends); storage.saveFriends(friends) } }
+      render(<App storage={real} />)
+      await user.click(screen.getByRole('button', { name: 'explore an example garden' }))
+
+      expect(screen.getByRole('region', { name: 'example garden' })).toHaveTextContent(/nothing here is saved or synced/)
+      expect(screen.getByText(/your garden has 4 plants/i)).toBeInTheDocument()
+      expect(screen.getAllByRole('img', { name: 'needs water' })).toHaveLength(2)
+      expect(screen.getByRole('img', { name: 'getting thirsty' })).toBeInTheDocument()
+      expect(screen.getByRole('img', { name: 'birthday soon' })).toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: 'export' })).toBeNull()
+      expect(screen.queryByRole('button', { name: 'import' })).toBeNull()
+
+      await user.click(screen.getByRole('button', { name: 'Water Sam' }))
+      await user.click(screen.getByRole('button', { name: 'Water Sam' }))
+      expect(saved).toEqual([])
+
+      await user.click(screen.getByRole('button', { name: 'leave the example' }))
+      expect(screen.getByText(/your garden starts empty/i)).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'export' })).toBeInTheDocument()
+      expect(storage.loadFriends()).toEqual([])
+      expect(saved).toEqual([])
+    })
+  })
+
   it('links to the privacy notice', () => {
     render(<App storage={createFakeStorage()} />)
     expect(screen.getByRole('link', { name: 'privacy' })).toHaveAttribute('href', '/privacy/')

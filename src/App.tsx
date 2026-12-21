@@ -7,18 +7,25 @@ import { useGardenStore } from './friends/useGardenStore'
 import AddFriendForm, { type AddFriendData } from './components/AddFriendForm'
 import FriendList from './components/FriendList'
 import AccountSection from './components/AccountSection'
+import GardenTour, { localTourMemory, type TourMemory } from './components/GardenTour'
+import { createExampleStorage } from './friends/exampleGarden'
 import type { GardenAccount } from './sync/gardenAccount'
 import { useBrowserAccount } from './sync/useBrowserAccount'
 
 const subscribeNothing = () => () => {}
 const noAccount = () => null
 
-function EmptyGarden({ onAdd, accountGarden }: { onAdd: () => void, accountGarden: boolean }) {
+function EmptyGarden({ onAdd, onExample, accountGarden }: { onAdd: () => void, onExample?: () => void, accountGarden: boolean }) {
   return (
     <>
       <p className="garden-subtitle">
         your garden starts empty, you choose who belongs here.
       </p>
+      <ul className="garden-how" aria-label="how it works">
+        <li><span aria-hidden="true">🪴</span> each friend is a plant.</li>
+        <li><span aria-hidden="true">💦</span> water it after you talk: a call, a message, or a visit.</li>
+        <li><span aria-hidden="true">🥀</span> plants dry out when it’s been too long. you choose how often for each friend.</li>
+      </ul>
       <div className="garden-use">
         <p>{accountGarden ? 'this is your account garden.' : 'this garden stays on your device.'}</p>
         <p>private by default.</p>
@@ -26,6 +33,9 @@ function EmptyGarden({ onAdd, accountGarden }: { onAdd: () => void, accountGarde
       <button className="add-friend-button" type="button" onClick={onAdd}>
         add your first friend
       </button>
+      {onExample && <button className="tool-button garden-example-button" type="button" onClick={onExample}>
+        explore an example garden
+      </button>}
     </>
   )
 }
@@ -62,6 +72,7 @@ interface GardenViewProps {
   onStartAdd: () => void
   onCancelAdd: () => void
   onAddFriend: (data: AddFriendData) => boolean | void
+  onExample?: () => void
   onWater: (friendId: string, input?: LogInteractionInput) => boolean | void
   onEdit: (friendId: string, input: EditFriendInput) => boolean | void
   onRemove: (friendId: string) => void
@@ -75,6 +86,7 @@ function GardenView({
   onStartAdd,
   onCancelAdd,
   onAddFriend,
+  onExample,
   onWater,
   onEdit,
   onRemove,
@@ -85,7 +97,7 @@ function GardenView({
   }
 
   if (friends.length === 0) {
-    return <EmptyGarden onAdd={onStartAdd} accountGarden={accountGarden} />
+    return <EmptyGarden onAdd={onStartAdd} onExample={onExample} accountGarden={accountGarden} />
   }
 
   return <PopulatedGarden friends={friends} onAdd={onStartAdd} onWater={onWater} onEdit={onEdit} onRemove={onRemove} onRemoveInteraction={onRemoveInteraction} />
@@ -94,14 +106,34 @@ function GardenView({
 interface AppProps {
   storage?: GardenStorage
   account?: GardenAccount
+  /** Defaults to device storage for the real garden; other gardens (tests) never auto-show the tour. */
+  tour?: TourMemory
 }
 
-function App({ storage = localStorageStore, account: injectedAccount }: AppProps) {
+const alwaysSeen: TourMemory = { seen: () => true, markSeen: () => {} }
+
+function App({ storage = localStorageStore, account: injectedAccount, tour: tourProp }: AppProps) {
   const { account, issue: accountIssue } = useBrowserAccount(storage, injectedAccount)
   const accountState = useSyncExternalStore(account?.subscribe ?? subscribeNothing, account?.getSnapshot ?? noAccount, noAccount)
-  const activeStorage = accountState?.storage ?? storage
+  // The example garden lives in memory only, so no sync, import, or export path can reach it.
+  const [exampleStorage, setExampleStorage] = useState<GardenStorage | null>(null)
+  const activeStorage = exampleStorage ?? accountState?.storage ?? storage
+  const tourMemory = tourProp ?? (storage === localStorageStore ? localTourMemory : alwaysSeen)
+  const [tour, setTour] = useState<{ mode: 'auto' | 'replay', run: number } | null>(() =>
+    activeStorage.loadFriends().length === 0 && !tourMemory.seen() ? { mode: 'auto', run: 0 } : null)
+  const tourButton = useRef<HTMLButtonElement>(null)
+  const closeTour = () => {
+    tourMemory.markSeen()
+    if (tour?.mode === 'replay') tourButton.current?.focus()
+    setTour(null)
+  }
   const { friends, addFriend, waterFriend, updateFriend, removeFriend, removeInteraction, replaceGarden, error: saveError } = useGardenStore(activeStorage)
   const [isAdding, setIsAdding] = useState(false)
+  // The first-run tour is for an empty garden. Close it when real friends appear, e.g. a synced account garden.
+  const hasRealFriends = !exampleStorage && friends.length > 0
+  useEffect(() => {
+    if (hasRealFriends) setTour((current) => current?.mode === 'auto' ? null : current)
+  }, [hasRealFriends])
   const signInFailed = new URLSearchParams(window.location.search).has('sign-in-error')
   const [feedback, setFeedback] = useState<string | null>(signInFailed
     ? 'Sign-in did not finish. Open account & sync and try again. Your local garden is unchanged.' : null)
@@ -195,20 +227,26 @@ function App({ storage = localStorageStore, account: injectedAccount }: AppProps
     <main className={`garden${friends.length > 0 && !isAdding ? ' garden--populated' : ''}`}>
       <div className="garden-icon">🌱</div>
       <h1 className="garden-title">Friendship Garden</h1>
+      {exampleStorage && <section className="example-banner" aria-label="example garden">
+        <p><strong>this is an example garden.</strong> the friends are made up, and nothing here is saved or synced.</p>
+        <button className="tool-button" type="button" onClick={() => { setExampleStorage(null); setIsAdding(false) }}>leave the example</button>
+      </section>}
+      {tour && <GardenTour key={tour.run} onClose={closeTour} focusOnOpen={tour.mode === 'replay'} />}
       <GardenView
-        key={accountState?.viewAccount?.id ?? 'local-garden'}
-        accountGarden={Boolean(accountState?.viewAccount)}
+        key={exampleStorage ? 'example-garden' : accountState?.viewAccount?.id ?? 'local-garden'}
+        accountGarden={!exampleStorage && Boolean(accountState?.viewAccount)}
         friends={friends}
         isAdding={isAdding}
         onStartAdd={() => setIsAdding(true)}
         onCancelAdd={() => setIsAdding(false)}
         onAddFriend={handleAddFriend}
+        onExample={exampleStorage ? undefined : () => { setIsAdding(false); setExampleStorage(createExampleStorage()) }}
         onWater={waterFriend}
         onEdit={updateFriend}
         onRemove={removeFriend}
         onRemoveInteraction={removeInteraction}
       />
-      <div className="garden-tools">
+      {!exampleStorage && <div className="garden-tools">
         <button className="tool-button" type="button" onClick={handleExport}>
           export
         </button>
@@ -227,7 +265,7 @@ function App({ storage = localStorageStore, account: injectedAccount }: AppProps
           style={{ display: 'none' }}
           data-testid="import-input"
         />
-      </div>
+      </div>}
       {importPreview && <section className="backup-preview" aria-label="Review garden backup">
         <p>this backup has {importPreview.friends.length} {importPreview.friends.length === 1 ? 'friend' : 'friends'}.</p>
         <p>{accountState?.viewAccount
@@ -243,7 +281,7 @@ function App({ storage = localStorageStore, account: injectedAccount }: AppProps
           <button className="tool-button" type="button" onClick={() => setPendingImport(null)}>cancel import</button>
         </div>
       </section>}
-      {account && accountState && <AccountSection account={account} state={accountState} />}
+      {!exampleStorage && account && accountState && <AccountSection account={account} state={accountState} />}
       {accountIssue && <p className="feedback" role="status">{accountIssue}</p>}
       {saveError && <p role="status" className="feedback feedback--error">{saveError}</p>}
       {feedback && (
@@ -263,6 +301,9 @@ function App({ storage = localStorageStore, account: injectedAccount }: AppProps
         >
           made by arthur nunes
         </a>
+        {' · '}
+        <button type="button" ref={tourButton} className="footer-link footer-button"
+          onClick={() => setTour((current) => ({ mode: 'replay', run: (current?.run ?? 0) + 1 }))}>how it works</button>
         {' · '}
         <a href="/privacy/" className="footer-link">privacy</a>
       </footer>
