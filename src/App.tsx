@@ -113,10 +113,9 @@ function App({ storage = localStorageStore, account: injectedAccount }: AppProps
   useEffect(() => {
     // Sign-in results arrive as query values. Show the message once, then keep them out of the address bar and history.
     const url = new URL(window.location.href)
-    const params = ['sign-in-error', 'error', 'error_description']
-    if (!params.some((name) => url.searchParams.has(name))) return
-    params.forEach((name) => url.searchParams.delete(name))
-    window.history.replaceState(window.history.state, '', url.pathname + url.search + url.hash)
+    if (!url.searchParams.has('sign-in-error')) return
+    for (const name of ['sign-in-error', 'error', 'error_description']) url.searchParams.delete(name)
+    window.history.replaceState(window.history.state, '', url.href)
   }, [])
   useLayoutEffect(() => {
     setPendingImport(null)
