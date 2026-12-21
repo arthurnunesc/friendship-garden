@@ -280,6 +280,7 @@ Final user-run verification checklist (all **pending**; use configured native
 builds for the consolidated pass, not earlier local-only binaries):
 
 - [ ] Google consent/callback and email-link delivery to a personal inbox.
+  Web part done 2026-12-21 (production, owner's account and inbox); phones open.
 - [ ] Explicit local-garden import consent; cancellation uploads nothing.
 - [ ] Same account on web, Android, and iPhone sees the expected garden.
 - [ ] Offline edits reconnect safely; concurrent edits/deletions converge.

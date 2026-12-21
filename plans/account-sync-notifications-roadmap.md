@@ -15,6 +15,12 @@ This document is an implementation handoff for future planning. It records decis
 3. **Account-backed sync foundation**: add Better Auth, Netlify Functions, and Neon so a single user can sync their own garden across devices.
 4. **Backend notification channels**: extend reminders beyond native local notifications through a pluggable backend notification layer, with email as the first implemented channel.
 5. **Sync refinement**: improve conflict handling, first-sign-in import flows, and cross-device UX after the foundation exists.
+6. **Web consolidation bundle**: a clearer homepage and first-run tour, custom cadence, automatic sync, real email reminders, and optional Web Push. See `plans/web-consolidation-bundle.md`.
+7. **Native release**: port the bundle, point the app at production, and test signed builds on the owner's phones.
+
+**Status — 2026-12-21:** stages 1, 3, 4 and 5 are live on the web, with email
+reminder delivery off. Stage 2 is complete within the simulator and emulator
+scope. Stages 6 and 7 are planned.
 
 ### Active implementation — 2026-11-03
 
@@ -232,7 +238,7 @@ Encrypted sync may be revisited later, but it should not block the first useful 
 
 ## Remaining release checks and deferred decisions
 
-- Resend's domain/key, branch configuration, and development schema are set up. Hosted delivery to the provider test inbox and passwordless sessions pass; completed Google consent and personal inbox delivery remain unverified.
+- Production sign-in is live. On 2026-12-21 the owner completed Google consent and an email sign-in link to a personal inbox on the web. Phone checks remain open.
 - Apple OAuth is deferred from the first auth chunk; its later provider setup and HTTPS return URL remain to be arranged.
 - First sign-in explains that sync stores friendship details on the server.
   The user can keep using the local garden without uploading it.
@@ -242,6 +248,6 @@ Encrypted sync may be revisited later, but it should not block the first useful 
   and requires confirmation before replacement. On an account garden,
   replacement can sync changes and deletion records to other devices. The
   separate local garden is not affected by that account replacement.
-- Other notification channels, Apple sign-in, shared-core extraction, and
-  social features stay deferred or optional. Real recipients and production
-  rollout are outside the preview scope.
+- Email reminders to real addresses and Web Push are part of the web
+  consolidation bundle. Other notification channels, Apple sign-in,
+  shared-core extraction, and social features stay deferred or optional.
