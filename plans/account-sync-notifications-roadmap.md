@@ -160,6 +160,13 @@ The [draft web release checklist](web-account-sync-release.md) covers the
 narrow-screen pointer follow-up, owner prerequisites, smoke checks, and
 rollback. It does not authorize production changes.
 
+#### Web release — 2026-12-21
+
+The web app with opt-in account sync and backup replacement is live in
+production (PR #21, merge `fd71bf8`, deploy `6b287956b27461edf85451e1`). Google
+and email sign-in passed the owner's checks. Email reminder delivery stays off.
+Details: [release record](web-account-sync-release.md#release-record--2026-12-21).
+
 ## Durable Decisions
 
 - **Verification timing** (2026-10-17): continue implementation with agent-run automated checks; defer user-run Google/inbox/device verification until the integrated flow is ready. The user will then test Android and iPhone. Track pending manual checks explicitly and fix failures before closing that pass; do not block independent implementation on those checks now.
