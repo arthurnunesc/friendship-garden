@@ -119,11 +119,21 @@ function App({ storage = localStorageStore, account: injectedAccount, tour: tour
   const [exampleStorage, setExampleStorage] = useState<GardenStorage | null>(null)
   const activeStorage = exampleStorage ?? accountState?.storage ?? storage
   const tourMemory = tourProp ?? (storage === localStorageStore ? localTourMemory : alwaysSeen)
-  const [tour, setTour] = useState<'auto' | 'replay' | null>(() =>
-    storage.loadFriends().length === 0 && !tourMemory.seen() ? 'auto' : null)
-  const closeTour = () => { tourMemory.markSeen(); setTour(null) }
+  const [tour, setTour] = useState<{ mode: 'auto' | 'replay', run: number } | null>(() =>
+    activeStorage.loadFriends().length === 0 && !tourMemory.seen() ? { mode: 'auto', run: 0 } : null)
+  const tourButton = useRef<HTMLButtonElement>(null)
+  const closeTour = () => {
+    tourMemory.markSeen()
+    if (tour?.mode === 'replay') tourButton.current?.focus()
+    setTour(null)
+  }
   const { friends, addFriend, waterFriend, updateFriend, removeFriend, removeInteraction, replaceGarden, error: saveError } = useGardenStore(activeStorage)
   const [isAdding, setIsAdding] = useState(false)
+  // The first-run tour is for an empty garden. Close it when real friends appear, e.g. a synced account garden.
+  const hasRealFriends = !exampleStorage && friends.length > 0
+  useEffect(() => {
+    if (hasRealFriends) setTour((current) => current?.mode === 'auto' ? null : current)
+  }, [hasRealFriends])
   const signInFailed = new URLSearchParams(window.location.search).has('sign-in-error')
   const [feedback, setFeedback] = useState<string | null>(signInFailed
     ? 'Sign-in did not finish. Open account & sync and try again. Your local garden is unchanged.' : null)
@@ -221,7 +231,7 @@ function App({ storage = localStorageStore, account: injectedAccount, tour: tour
         <p><strong>this is an example garden.</strong> the friends are made up, and nothing here is saved or synced.</p>
         <button className="tool-button" type="button" onClick={() => { setExampleStorage(null); setIsAdding(false) }}>leave the example</button>
       </section>}
-      {tour && <GardenTour onClose={closeTour} focusOnOpen={tour === 'replay'} />}
+      {tour && <GardenTour key={tour.run} onClose={closeTour} focusOnOpen={tour.mode === 'replay'} />}
       <GardenView
         key={exampleStorage ? 'example-garden' : accountState?.viewAccount?.id ?? 'local-garden'}
         accountGarden={!exampleStorage && Boolean(accountState?.viewAccount)}
@@ -292,7 +302,8 @@ function App({ storage = localStorageStore, account: injectedAccount, tour: tour
           made by arthur nunes
         </a>
         {' · '}
-        <button type="button" className="footer-link footer-button" onClick={() => setTour('replay')}>how it works</button>
+        <button type="button" ref={tourButton} className="footer-link footer-button"
+          onClick={() => setTour((current) => ({ mode: 'replay', run: (current?.run ?? 0) + 1 }))}>how it works</button>
         {' · '}
         <a href="/privacy/" className="footer-link">privacy</a>
       </footer>

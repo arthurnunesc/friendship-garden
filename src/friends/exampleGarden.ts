@@ -11,7 +11,8 @@ function birthdayInDays(now: Date, days: number): string {
   const date = new Date(now.getTime() + days * DAY)
   const month = String(date.getMonth() + 1).padStart(2, '0')
   const day = String(date.getDate()).padStart(2, '0')
-  return `1958-${month}-${day}`
+  // 1956 is a leap year, so 29 February stays a valid birthday.
+  return `1956-${month}-${day}`
 }
 
 /** Fictional friends that show each plant state. Dates are relative to `now`. */
