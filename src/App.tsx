@@ -110,6 +110,13 @@ function App({ storage = localStorageStore, account: injectedAccount }: AppProps
   const importRequest = useRef(0)
   const [pendingImport, setPendingImport] = useState<{ storage: GardenStorage; friends: Friend[] } | null>(null)
   const importPreview = pendingImport?.storage === activeStorage ? pendingImport : null
+  useEffect(() => {
+    // Sign-in results arrive as query values. Show the message once, then keep them out of the address bar and history.
+    const url = new URL(window.location.href)
+    if (!url.searchParams.has('sign-in-error')) return
+    for (const name of ['sign-in-error', 'error', 'error_description']) url.searchParams.delete(name)
+    window.history.replaceState(window.history.state, '', url.href)
+  }, [])
   useLayoutEffect(() => {
     setPendingImport(null)
     return () => { importRequest.current++ }

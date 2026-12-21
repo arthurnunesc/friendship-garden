@@ -252,6 +252,8 @@ describe('createAuth', () => {
     const verified = await testAuth.auth.handler(new Request(delivered.url))
     expect(verified.status).toBe(302)
     expect(verified.headers.get('set-cookie')).toMatch(/HttpOnly/i)
+    // Success lands on the bare callback page: no spent token in the address bar.
+    expect(verified.headers.get('location')).toBe(`${config.baseURL}/`)
     expect(verified.headers.get('set-cookie')).toMatch(/Secure/i)
 
     const reused = await testAuth.auth.handler(new Request(delivered.url))

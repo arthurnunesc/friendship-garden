@@ -1,3 +1,4 @@
+import { StrictMode } from 'react'
 import { describe, it, expect } from 'vitest'
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -10,6 +11,31 @@ describe('App', () => {
   it('renders the app heading', () => {
     render(<App storage={createFakeStorage()} />)
     expect(screen.getByText('Friendship Garden')).toBeInTheDocument()
+  })
+
+  it('shows a failed sign-in once and removes its values from the address bar', () => {
+    window.history.replaceState(null, '', '/?sign-in-error=1&error=INVALID_TOKEN&error_description=Link+expired&keep=1#top')
+    try {
+      const first = render(<StrictMode><App storage={createFakeStorage()} /></StrictMode>)
+      expect(screen.getByText(/sign-in did not finish/i)).toBeInTheDocument()
+      expect(window.location.pathname + window.location.search + window.location.hash).toBe('/?keep=1#top')
+      first.unmount()
+      render(<StrictMode><App storage={createFakeStorage()} /></StrictMode>)
+      expect(screen.queryByText(/sign-in did not finish/i)).toBeNull()
+    } finally {
+      window.history.replaceState(null, '', '/')
+    }
+  })
+
+  it('keeps unrelated error values when no sign-in failed', () => {
+    window.history.replaceState(null, '', '/?error=unrelated')
+    try {
+      render(<App storage={createFakeStorage()} />)
+      expect(window.location.search).toBe('?error=unrelated')
+      expect(screen.queryByText(/sign-in did not finish/i)).toBeNull()
+    } finally {
+      window.history.replaceState(null, '', '/')
+    }
   })
 
   it('links to the privacy notice', () => {

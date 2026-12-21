@@ -1,7 +1,7 @@
 # Web release: opt-in account sync and backups
 
-**Status: draft. Do not merge or publish until the owner approves the
-production setup and release.** The feature preview is not production.
+**Status: released on 2026-12-21.** See [Release record](#release-record--2026-12-21).
+The feature preview is not production.
 
 ## Scope
 
@@ -171,3 +171,31 @@ failed and restored deploys privately and confirm the impact before retrying.
   one session and that the rate limit still works. This was a test-only change.
   No mail was sent. Real Google consent and personal-inbox sign-in still need
   owner verification.
+
+## Release record — 2026-12-21
+
+The owner released the web app with opt-in account sync. PR #21 merged as
+`fd71bf8641e19f94dac0b953776865c989df89cc`. Production deploy
+`6b287956b27461edf85451e1` is published from that commit. The previous deploy,
+`6a1df450234f820008eea876`, stays the rollback target. Auto publishing was
+locked for the release.
+
+- **Database:** the owner ran the bootstrap on a separate production database.
+  Four migrations applied, the limited app role was created, and a second dry
+  run reported all four as already applied with matching checksums. The app
+  role connected through the pooler.
+- **Settings:** Netlify Production has its own values for the seven server
+  keys, with new credentials. No `EMAIL_REMINDER_*` key is set, so reminder
+  delivery stays off. Feature-branch values are unchanged.
+- **Automated checks (agent):** home and `/privacy/` returned 200. The
+  anonymous session returned 200 with `null`. Anonymous garden and reminder
+  requests returned 401. The reminder webhook returned 404.
+- **Owner checks:** the local garden kept a test friend across a reload when
+  signed out. Google sign-in and an email link to the owner's inbox both
+  signed in without uploading the local garden. Sign-out worked. A reused
+  email link was rejected. Function logs showed no warnings or errors in the
+  first hour.
+
+Limits: no sync choice was made with real data in production. Physical-phone
+checks and the native app release stay out of scope. Google may show an
+unverified-app warning until its branding review completes.
